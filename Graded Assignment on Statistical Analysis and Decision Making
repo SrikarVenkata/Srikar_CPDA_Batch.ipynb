@@ -1,0 +1,257 @@
+{
+ "cells": [
+  {
+   "cell_type": "markdown",
+   "id": "a8400f8b",
+   "metadata": {},
+   "source": [
+    "# Statistics for Decision Making – Assignment Solution\n",
+    "Author: Srikar\n"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "3ed7d690",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "import pandas as pd\n",
+    "import numpy as np\n",
+    "from scipy import stats\n",
+    "from math import comb\n",
+    "import statsmodels.api as sm\n",
+    "from statsmodels.formula.api import ols\n"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "c486c184",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "df = pd.read_csv('property.csv')\n",
+    "df.head()"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "d6b8fd4c",
+   "metadata": {},
+   "source": [
+    "## 1. Hypothesis Test – Altona Property Price"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "c4c4c7b4",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "altona = df[df[\"Suburb\"]==\"Altona\"][\"Price\"].dropna()\n",
+    "t_stat, p_value = stats.ttest_1samp(altona, 800000)\n",
+    "\n",
+    "print(\"Mean Price:\", altona.mean())\n",
+    "print(\"T Statistic:\", t_stat)\n",
+    "print(\"P Value:\", p_value)"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "59993feb",
+   "metadata": {},
+   "source": [
+    "## 2. Prices in Summer vs Winter (2016)"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "f3d0ff54",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "df[\"Date\"] = pd.to_datetime(df[\"Date\"], dayfirst=True)\n",
+    "df2016 = df[df[\"Date\"].dt.year == 2016]\n",
+    "\n",
+    "winter = df2016[df2016[\"Date\"].dt.month.isin([10,11,12,1,2,3])][\"Price\"].dropna()\n",
+    "summer = df2016[~df2016[\"Date\"].dt.month.isin([10,11,12,1,2,3])][\"Price\"].dropna()\n",
+    "\n",
+    "t_stat, p_value = stats.ttest_ind(summer, winter, equal_var=False)\n",
+    "print(\"T statistic:\", t_stat)\n",
+    "print(\"P value:\", p_value)"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "6c943661",
+   "metadata": {},
+   "source": [
+    "## 3. Probability – 3 out of 10 properties without car parking (Abbotsford)"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "39a1a9da",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "abb = df[df[\"Suburb\"]==\"Abbotsford\"]\n",
+    "p_no_car = (abb[\"Car\"] == 0).mean()\n",
+    "\n",
+    "prob = comb(10,3) * (p_no_car**3) * ((1-p_no_car)**7)\n",
+    "print(\"Probability:\", round(prob,3))"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "367c2372",
+   "metadata": {},
+   "source": [
+    "## 4. Probability of property with 3 rooms (Abbotsford)"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "c5481f5b",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "p_rooms3 = (abb[\"Rooms\"] == 3).mean()\n",
+    "print(round(p_rooms3,3))"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "073d6f5e",
+   "metadata": {},
+   "source": [
+    "## 5. Probability of property with 2 bathrooms (Abbotsford)"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "7111eedd",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "p_bath2 = (abb[\"Bathroom\"] == 2).mean()\n",
+    "print(round(p_bath2,3))"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "7f1ccce1",
+   "metadata": {},
+   "source": [
+    "## 6. One Sample Test – Richmond Price"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "643652c3",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "rich = df[df[\"Suburb\"]==\"Richmond\"][\"Price\"].dropna()\n",
+    "\n",
+    "t_stat, p_value = stats.ttest_1samp(rich, 1000000)\n",
+    "\n",
+    "print(\"Mean Price:\", rich.mean())\n",
+    "print(\"T statistic:\", t_stat)\n",
+    "print(\"P value:\", p_value)"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "71efda96",
+   "metadata": {},
+   "source": [
+    "## 7. Two Sample T-Test – Car Parking Impact"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "282a46a9",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "with_car = df[df[\"Car\"] > 0][\"Price\"].dropna()\n",
+    "no_car = df[df[\"Car\"] == 0][\"Price\"].dropna()\n",
+    "\n",
+    "t_stat, p_value = stats.ttest_ind(with_car, no_car, equal_var=False)\n",
+    "\n",
+    "print(\"Mean price with car:\", with_car.mean())\n",
+    "print(\"Mean price without car:\", no_car.mean())\n",
+    "print(\"p-value:\", p_value)"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "d3a103a0",
+   "metadata": {},
+   "source": [
+    "## 8. Two-Way ANOVA (Suburb & Type)"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "c8dbf443",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "data = df[['Price','Suburb','Type']].dropna()\n",
+    "\n",
+    "model = ols('Price ~ C(Suburb) + C(Type) + C(Suburb):C(Type)', data=data).fit()\n",
+    "\n",
+    "anova_table = sm.stats.anova_lm(model, typ=2)\n",
+    "anova_table"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "6e91e03c",
+   "metadata": {},
+   "source": [
+    "## 9. P-value Interpretation\n",
+    "If p-value < 0.05 we reject the null hypothesis and conclude that there is a statistically significant difference."
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "d30b7120",
+   "metadata": {},
+   "source": [
+    "## 10. Bathrooms Premium Test"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "6abb1436",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "more2 = df[df[\"Bathroom\"] > 2][\"Price\"].dropna()\n",
+    "less2 = df[df[\"Bathroom\"] <= 2][\"Price\"].dropna()\n",
+    "\n",
+    "t_stat, p_value = stats.ttest_ind(more2, less2, equal_var=False)\n",
+    "\n",
+    "print(\"Mean price >2 bath:\", more2.mean())\n",
+    "print(\"Mean price <=2 bath:\", less2.mean())\n",
+    "print(\"p-value:\", p_value)"
+   ]
+  }
+ ],
+ "metadata": {},
+ "nbformat": 4,
+ "nbformat_minor": 5
+}
